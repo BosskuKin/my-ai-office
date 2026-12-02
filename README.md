@@ -1,4 +1,4 @@
-# My AI Office
+# Kin Blinders HQ
 
 A 1920s gangster-style 3D office where AI agents run a faceless content business: sleep sounds, baby lullabies, a sleep-sounds web app with affiliate links, and paid clipping.
 
