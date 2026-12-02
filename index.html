@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My AI Office</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Limelight&family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: 1920s gangster headquarters, classy and a little cheeky.
+IDEA: a dollhouse cutaway of a speakeasy-era office floor: wood panelling, checkered marble, gold trim, chandeliers.
+PICTURE: the live 3D floor, agents in fedoras at mahogany desks, bots walking to the speakeasy bar.
+COLOUR and TYPE: black and ivory tiles, burgundy damask, mahogany, brass gold; Limelight titles, Inter body.
+LAYOUT: title bar, scene fills the screen, room bar at the bottom, info card slides in at right (bottom on phones).
+*/
+:root{color-scheme:light dark;--bg:light-dark(#efe3cf,#110b0a);--ink:light-dark(#1c1410,#f3e7d3);--muted:light-dark(#6b5a45,#b09d82);--card:light-dark(#fbf4e6,#1d1513);--line:light-dark(#dcc9a6,#3a2a22);--acc:#c9a227;--red:#8b1a1a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow:hidden}
+header{position:absolute;inset:0 0 auto 0;z-index:3;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;padding:14px max(3vw,16px);pointer-events:none}
+h1{margin:0;font:400 clamp(24px,3.2vw,36px)/1.05 Limelight,serif;letter-spacing:.02em}
+h1 small{display:block;font:600 13px Inter,sans-serif;color:var(--acc);letter-spacing:0;margin-top:4px}
+header p{margin:2px 0 0;color:var(--muted);font-size:14px}
+.btns{display:flex;gap:8px;flex-wrap:wrap;pointer-events:auto}
+button{font:600 14px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;white-space:nowrap}
+button:hover{border-color:var(--acc)}button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#stage{position:absolute;inset:0}
+#stage canvas{display:block;width:100%;height:100%;cursor:grab}
+#loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:15px}
+.tag{position:absolute;z-index:2;transform:translate(-50%,-100%);cursor:pointer;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px 10px 3px 8px;font:600 12px Inter,sans-serif;white-space:nowrap;display:flex;gap:6px;align-items:center;box-shadow:0 4px 14px #0003}
+.tag i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.tag.zone{font:400 15px Limelight,serif;padding:5px 14px;background:#1a1210;color:#e8c766;border:1px solid #c9a227;border-radius:6px}
+.tag.on{box-shadow:0 0 0 3px var(--acc)}
+nav{position:absolute;z-index:3;left:0;right:0;bottom:0;display:flex;gap:8px;overflow-x:auto;padding:12px max(3vw,16px);scrollbar-width:none}
+nav button{flex:none;min-height:40px}
+nav button.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
+aside{position:absolute;z-index:4;right:16px;top:96px;width:min(350px,calc(100% - 32px));max-height:calc(100% - 176px);overflow:auto;background:var(--card);border:1px solid var(--line);border-top:4px solid var(--acc);border-radius:14px;padding:20px;box-shadow:0 14px 40px #0004;transform:translateX(120%);transition:transform .35s ease}
+aside.open{transform:none}
+aside h2{margin:0 0 2px;font:400 24px/1.1 Limelight,serif}
+aside .role{color:var(--muted);font-size:14px;margin:0 0 12px}
+aside ul{margin:0 0 14px;padding:0;list-style:none}
+aside li{display:flex;gap:10px;justify-content:space-between;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+aside li span:last-child{color:var(--muted);text-align:right}
+.pill{display:inline-block;font-size:13px;font-weight:600;padding:2px 10px;border-radius:999px;color:#fff;margin-bottom:10px}
+.x{position:absolute;right:10px;top:10px;min-height:36px;padding:0 12px}
+.note{font-size:13px;color:var(--muted);margin:0}
+.hint{position:absolute;z-index:2;right:max(3vw,16px);bottom:70px;color:var(--muted);font-size:13px;pointer-events:none;text-align:right}
+@media(max-width:600px){aside{top:auto;bottom:70px;right:12px;width:calc(100% - 24px);max-height:50vh;transform:translateY(140%)}header p{display:none}.hint{display:none}.tag.zone{font-size:12px;padding:4px 10px}}
+@media(prefers-reduced-motion:reduce){aside{transition:none}}
+#screen{position:fixed;inset:0;z-index:10;display:none;place-items:center;background:#0009;padding:12px}
+#screen.open{display:grid}
+.mon{width:min(760px,100%);background:#22252d;border-radius:18px;padding:10px 10px 12px;box-shadow:0 30px 80px #0008;color:#e9edf5}
+.mbar{display:flex;align-items:center;gap:12px;padding:2px 4px 10px}
+.mbar b{flex:1;font:600 14px Inter,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mbar button{min-height:36px;background:#2f333d;color:#e9edf5;border-color:#3a3f4b}
+.dots{display:flex;gap:6px}.dots i{width:11px;height:11px;border-radius:50%;background:#ff5f57}.dots i:nth-child(2){background:#febc2e}.dots i:nth-child(3){background:#28c840}
+.mbody{background:#12141a;border-radius:10px;min-height:300px;padding:18px;position:relative;overflow:hidden}
+.mfoot{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:space-between;font-size:13px;color:#9aa3b2;padding:10px 4px 0}
+.mbody h3{margin:0 0 4px;font:700 20px "Space Grotesk",sans-serif;color:#fff}
+.mbody .sub{margin:0 0 14px;color:#9aa3b2;font-size:14px}
+.prog{height:10px;background:#2a2e38;border-radius:99px;overflow:hidden;margin:8px 0 4px}.prog i{display:block;height:100%;border-radius:99px;transition:width .4s}
+.mbody canvas{width:100%;height:150px;display:block}
+.lyr p{margin:0;padding:6px 10px;border-radius:8px;font-size:17px;color:#8a92a3;transition:all .3s}
+.lyr p.now{color:#fff;background:#f2b13433;font-weight:600}
+.split{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:14px}
+.code{font:13px/1.6 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;color:#b8f5cf;margin:0;min-height:220px}
+.app{background:#1b2333;border-radius:10px;padding:16px;text-align:center}
+.app .big{font:700 40px "Space Grotesk",sans-serif;color:#fff;margin:8px 0}
+.chip{display:inline-block;font-size:12px;padding:3px 8px;border-radius:99px;background:#2f333d;margin:2px}
+.clips{display:grid;gap:8px}.clips div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;background:#1b1f28;border-radius:8px;padding:8px 10px;font-size:14px}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-bottom:14px}.week div{background:#1b1f28;border-radius:8px;padding:6px;min-height:86px;font-size:11px}.week b{display:block;font-size:12px;color:#fff;margin-bottom:4px}
+.week span{display:block;border-radius:5px;padding:2px 4px;margin-bottom:3px;color:#12141a;font-weight:600}
+.lock{display:grid;place-items:center;text-align:center;min-height:264px;background:radial-gradient(circle at 50% 30%,#ff6b4a44,transparent 60%)}
+.lock .big{font:700 64px/1 "Space Grotesk",sans-serif;color:#fff}
+@media(max-width:600px){.split{grid-template-columns:1fr}.week{grid-template-columns:repeat(4,minmax(0,1fr))}.mbody{min-height:240px;padding:14px}}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>My AI Office<small>The Family Business · est. 2026</small></h1></div>
+  <div class="btns"><button id="tour">Auto-rotate: on</button><button id="reset">Whole floor</button></div>
+</header>
+<div id="stage"><div id="loading">Building the office…</div></div>
+<div id="tags"></div>
+<nav id="rooms" aria-label="Rooms"></nav>
+<aside id="card" aria-live="polite"><button class="x" id="close">Close</button><div id="cardBody"></div></aside>
+<div class="hint">Drag to look around · tap a computer to see what that agent is working on · sample tasks and numbers</div>
+<div id="screen" role="dialog" aria-modal="true" aria-label="Agent screen"><div class="mon"><div class="mbar"><span class="dots"><i></i><i></i><i></i></span><b id="mTitle"></b><button id="mClose">Close</button></div><div class="mbody" id="mBody"></div><div class="mfoot" id="mFoot"></div></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const ZONES=[
+ {id:'studio',name:'Content Studio',c:[-11,-7.5],size:[14,11],floor:'parquet',
+  desc:'Where the goods get made: sleep sounds, lullabies and cartoon nursery rhymes.',
+  items:[['Sound Studio desk','White noise, rain, fan'],['Lullaby & Cartoon desk','Songs + animation'],['Recording booth','Vintage mic, ON AIR'],['Gramophone','For the mood']]},
+ {id:'growth',name:'Growth',c:[1.5,-7.5],size:[10,11],floor:'parquet',
+  desc:'Brings in viewers and money beyond YouTube ads.',
+  items:[['Website & Affiliate desk','Web app + product guides'],['Clipping desk','Paid clip campaigns'],['“The Books” board','Watch hours, clicks'],['Chalkboard','The plan']]},
+ {id:'mgmt',name:'The Boss’s Office',c:[12.5,-7.5],size:[11,11],floor:'parquet',
+  desc:'Plans the week, keeps the books on costs and earnings, and runs the weekly sit-down with you.',
+  items:[['Office Manager desk','Calendar + reports'],['Meeting room','Weekly sit-down'],['The vault','Earnings, one day'],['Globe + family crest','Big ambitions']]},
+ {id:'cafe',name:'Speakeasy Café',c:[-12,7.5],size:[12,11],floor:'checker',
+  desc:'Mahogany bar, coffee machine and candlelit tables. The board shows today’s business.',
+  items:[['Bar + coffee machine','Helper bots refuel here'],['Candlelit tables','Lunch and quiet talks'],['Jukebox','Swing music'],['Chalk board','Today’s jobs']]},
+ {id:'lounge',name:'Velvet Lounge',c:[0.25,7.5],size:[11.5,11],floor:'rug',
+  desc:'Leather sofas, a grand piano and a screen showing your latest upload. Idle agents wait here for the next job.',
+  items:[['Screen','Now showing: your newest video'],['Chesterfield sofas','Agents on break'],['Grand piano','Lullaby practice'],['Persian rug','Brainstorm corner']]},
+ {id:'garden',name:'Courtyard & Billiards',c:[12.25,7.5],size:[11.5,11],floor:'stone',
+  desc:'A stone courtyard with a fountain, a pool table and sun loungers. You need breaks too.',
+  items:[['Pool table','Game break'],['Fountain','Fresh air'],['Sun loungers','Quiet rest'],['Cypress trees','Old-country feel']]}
+];
+const AGENTS=[
+ {id:'sound',name:'Sound Studio',zone:'studio',plugin:'Claude (built in) · free',color:0x3b8fd9,css:'#3b8fd9',desk:[-14,-9],status:'Working',
+  role:'Makes 8–10 hour white, brown and pink noise, rain and fan sounds, plus calm visuals for YouTube.',
+  tasks:[['10-hour brown noise for baby sleep','Rendering'],['Rain on window – 8 hours','Done'],['Black-screen fan sound','Queued']]},
+ {id:'kids',name:'Lullaby & Cartoon Studio',zone:'studio',plugin:'Suno · ElevenLabs · Kling',color:0xf2b134,css:'#b8860b',desk:[-8,-9],status:'Working',
+  role:'Writes and sings public-domain nursery rhymes and lullabies, then animates them as Made for Kids videos.',
+  tasks:[['Twinkle Twinkle – new arrangement','Drafting'],['Brahms’ Lullaby night-light video','Done'],['30-min nursery rhyme compilation','Queued']]},
+ {id:'web',name:'Website & Affiliate',zone:'growth',plugin:'Claude (built in)',color:0x2bb673,css:'#1f7a4d',desk:[-1,-9],status:'Working',
+  role:'Runs your baby sleep sounds web app and writes product guides with affiliate links.',
+  tasks:[['Sleep timer for web app','Drafting'],['Guide: best white noise machines','Needs you'],['Add links to video descriptions','Done']]},
+ {id:'clip',name:'Clipping Desk',zone:'growth',plugin:'Whop Content Rewards',color:0xd94a3a,css:'#a8322a',desk:[4,-9],sofa:[-0.9,10.55],status:'On break',
+  role:'Finds paid clipping campaigns and prepares short clips for you to review and post. Now on break in the lounge.',
+  tasks:[['Shortlist 3 music campaigns','Waiting'],['Cut 5 clips from podcast','Needs you'],['Log views for payout','Fri']]},
+ {id:'boss',name:'Office Manager',zone:'mgmt',plugin:'Productivity plugin',color:0x8a63d2,css:'#6b4aa8',desk:[10,-10],status:'Working',
+  role:'Plans the upload calendar, keeps the books on watch hours, costs and earnings, and sends you a weekly report.',
+  tasks:[['Upload calendar – December','Done'],['Watch hours: 640 / 4,000','Tracking'],['Weekly report: costs vs earnings','Sun']]}
+];
+const STATUS={Working:'#2bb673','On break':'#e8c766'};
+const stage=document.getElementById('stage'),tagsEl=document.getElementById('tags'),nav=document.getElementById('rooms');
+const dark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+if(!window.THREE){document.getElementById('loading').textContent='The 3D library could not load. Check your connection and reload.';}
+else{
+const T=THREE,scene=new T.Scene();
+const renderer=new T.WebGLRenderer({antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
+document.getElementById('loading').remove();stage.appendChild(renderer.domElement);
+const cam=new T.PerspectiveCamera(40,1,0.1,300);
+const HOME={c:new T.Vector3(30,28,34),t:new T.Vector3(0,0,0)};cam.position.copy(HOME.c);
+const ctl=new T.OrbitControls(cam,renderer.domElement);
+ctl.target.copy(HOME.t);ctl.enableDamping=true;ctl.maxPolarAngle=1.35;ctl.minDistance=6;ctl.maxDistance=75;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ctl.autoRotate=!reduce;ctl.autoRotateSpeed=0.35;
+
+// ---------- helpers
+const M=(c,o={})=>new T.MeshStandardMaterial(Object.assign({color:c,roughness:.8},o));
+const add=(geo,mat,x,y,z,p=scene)=>{const m=new T.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;p.add(m);return m};
+const box=(w,h,d,mat,x,y,z,p)=>add(new T.BoxGeometry(w,h,d),mat,x,y,z,p);
+const cyl=(rt,rb,h,mat,x,y,z,p,s=20)=>add(new T.CylinderGeometry(rt,rb,h,s),mat,x,y,z,p);
+const ball=(r,mat,x,y,z,p)=>add(new T.SphereGeometry(r,20,14),mat,x,y,z,p);
+function ctex(w,h,draw,rx=1,ry=1){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rx,ry);t.anisotropy=8;return t}
+const rnd=(a=0,b=1)=>a+Math.random()*(b-a);
+function veins(g,w,h,col,n=6){g.strokeStyle=col;for(let k=0;k<n;k++){g.lineWidth=rnd(.5,1.6);g.beginPath();let x=rnd(0,w),y=rnd(0,h);g.moveTo(x,y);for(let s=0;s<6;s++){x+=rnd(-40,40);y+=rnd(-40,40);g.lineTo(x,y)}g.stroke()}}
+function tex(lines,bg,fg,acc,w=1024,h=512,font='serif',frame){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');
+ g.fillStyle=bg;g.fillRect(0,0,w,h);if(frame){g.strokeStyle=frame;g.lineWidth=14;g.strokeRect(14,14,w-28,h-28);g.lineWidth=3;g.strokeRect(34,34,w-68,h-68)}
+ g.textBaseline='top';const pad=w*.08;let y=h*.13;
+ lines.forEach((l,i)=>{const s=i?h*.1:h*.16;g.font=`${i?600:800} ${s}px ${i?'sans-serif':font}`;g.fillStyle=i?fg:acc;g.fillText(l,pad,y);y+=s*1.45});
+ const t=new T.CanvasTexture(c);t.anisotropy=4;return t}
+const sign=(lines,w,h,x,y,z,ry=0,bg='#1a1210',fg='#f3e7d3',acc='#e8c766',frame='#c9a227')=>{const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tex(lines,bg,fg,acc,1024,512,'Georgia, serif',frame)}));m.position.set(x,y,z);m.rotation.y=ry;scene.add(m);return m};
+
+// ---------- textures
+const TX={
+ checker:ctex(256,256,(g,w,h)=>{for(let i=0;i<2;i++)for(let j=0;j<2;j++){g.fillStyle=(i+j)%2?'#141212':'#ece6da';g.fillRect(i*w/2,j*h/2,w/2,h/2)}veins(g,w,h,'rgba(120,110,100,.35)',8);g.strokeStyle='rgba(0,0,0,.25)';g.lineWidth=2;g.strokeRect(0,0,w,h);g.beginPath();g.moveTo(w/2,0);g.lineTo(w/2,h);g.moveTo(0,h/2);g.lineTo(w,h/2);g.stroke()},19,14),
+ parquet:ctex(256,256,(g,w,h)=>{const C=['#5a2e1a','#6b3720','#4d2615','#62331d'];for(let r=0;r<8;r++)for(let k=0;k<4;k++){const x=k*64+(r%2?32:0);g.fillStyle=C[(r+k)%4];g.fillRect(x%w,r*32,64,32);if(x+64>w){g.fillRect(0,r*32,(x+64)%w,32)}g.strokeStyle='rgba(0,0,0,.35)';g.strokeRect(x%w,r*32,64,32)}veins(g,w,h,'rgba(30,12,5,.25)',10)},5,5),
+ rug:ctex(512,384,(g,w,h)=>{g.fillStyle='#6e0f17';g.fillRect(0,0,w,h);g.strokeStyle='#c9a227';g.lineWidth=10;g.strokeRect(14,14,w-28,h-28);g.lineWidth=3;g.strokeRect(36,36,w-72,h-72);g.fillStyle='#14213d';g.fillRect(44,44,w-88,8);g.fillRect(44,h-52,w-88,8);
+  g.translate(w/2,h/2);for(let r=5;r>0;r--){g.fillStyle=r%2?'rgba(201,162,39,.55)':'rgba(20,33,61,.8)';g.beginPath();g.moveTo(0,-r*28);g.lineTo(r*44,0);g.lineTo(0,r*28);g.lineTo(-r*44,0);g.closePath();g.fill()}g.setTransform(1,0,0,1,0,0);
+  g.fillStyle='rgba(201,162,39,.4)';for(let x=70;x<w-60;x+=40)for(let y of[70,h-80]){g.beginPath();g.arc(x,y,6,0,7);g.fill()}}),
+ stone:ctex(256,256,(g,w,h)=>{g.fillStyle='#b8ad9b';g.fillRect(0,0,w,h);for(let r=0;r<4;r++)for(let k=0;k<4;k++){g.fillStyle=`hsl(35,${rnd(8,16)}%,${rnd(58,70)}%)`;g.fillRect(k*64+3,r*64+3,58,58)}veins(g,w,h,'rgba(80,70,55,.2)',6)},4,4),
+ damask:ctex(128,128,(g,w,h)=>{g.fillStyle='#4a0f17';g.fillRect(0,0,w,h);g.fillStyle='rgba(201,162,39,.22)';const d=(x,y,s)=>{g.beginPath();g.moveTo(x,y-s);g.quadraticCurveTo(x+s*.6,y,x,y+s);g.quadraticCurveTo(x-s*.6,y,x,y-s);g.fill();g.beginPath();g.arc(x,y,s*.18,0,7);g.fill()};d(32,32,26);d(96,96,26);d(96,32,10);d(32,96,10)},14,2),
+ panel:ctex(256,128,(g,w,h)=>{g.fillStyle='#3b1c10';g.fillRect(0,0,w,h);g.strokeStyle='#24100a';g.lineWidth=6;for(let x=0;x<w;x+=128){g.strokeRect(x+14,14,100,h-28)}g.strokeStyle='rgba(201,162,39,.35)';g.lineWidth=1.5;for(let x=0;x<w;x+=128)g.strokeRect(x+20,20,88,h-40);veins(g,w,h,'rgba(15,5,2,.3)',6)},14,1)
+};
+function painting(w,h){return ctex(256,192,(g,W,H)=>{const sky=g.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#f0b46a');sky.addColorStop(.55,'#c8553d');sky.addColorStop(1,'#3a2a3f');g.fillStyle=sky;g.fillRect(0,0,W,H);
+ g.fillStyle='#f7dfa2';g.beginPath();g.arc(W*.7,H*.42,18,0,7);g.fill();g.fillStyle='#2f3b2a';g.beginPath();g.moveTo(0,H*.7);for(let x=0;x<=W;x+=16)g.lineTo(x,H*.62+Math.sin(x*.04)*12);g.lineTo(W,H);g.lineTo(0,H);g.fill();
+ g.fillStyle='#1d2518';for(const x of[40,60,190]){g.beginPath();g.moveTo(x,H*.66);g.lineTo(x+7,H*.3);g.lineTo(x+14,H*.66);g.fill()}
+ g.strokeStyle='#c9a227';g.lineWidth=14;g.strokeRect(0,0,W,H);g.strokeStyle='#7a5c12';g.lineWidth=3;g.strokeRect(10,10,W-20,H-20)})}
+
+// ---------- lights
+const hemi=new T.HemisphereLight(0xffe2b8,0x3a2318,.6);scene.add(hemi);
+const sun=new T.DirectionalLight(0xfff0d8,.8);sun.position.set(16,26,14);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-26,right:26,top:22,bottom:-22,far:80});scene.add(sun);
+
+// ---------- materials
+const gold=M(0xc9a227,{metalness:.8,roughness:.3}),brass=M(0xb08d3c,{metalness:.7,roughness:.35}),
+ mahog=M(0x5a2a17,{roughness:.45}),darkwood=M(0x2b140b,{roughness:.6}),leather=M(0x5c1a1b,{roughness:.5}),green=M(0x1d5c3a,{roughness:.5}),
+ ivory=M(0xf3ead8),black=M(0x141212,{roughness:.35}),steel=M(0x5e6266,{metalness:.7,roughness:.35}),
+ glass=M(0xffd9a0,{emissive:0xffb35c,emissiveIntensity:.35,roughness:.2}),
+ clear=M(0xffe6c0,{transparent:true,opacity:.18,roughness:.1}),
+ leaf=M(0x2e6b3a,{flatShading:true}),leaf2=M(0x3f8048,{flatShading:true}),pot=M(0x8a3b22),
+ flame=M(0xffc46b,{emissive:0xffa53a,emissiveIntensity:1.4});
+const floorMat=M(0xffffff,{map:TX.checker,roughness:.25,metalness:.05});
+const zoneMat={parquet:M(0xffffff,{map:TX.parquet,roughness:.5}),rug:M(0xffffff,{map:TX.rug,roughness:.95}),stone:M(0xffffff,{map:TX.stone,roughness:.9})};
+
+// ---------- floor, walls
+box(38,.4,28,floorMat,0,-.2,0);
+ZONES.forEach(z=>{if(z.floor==='checker')return;const m=z.floor==='rug'?zoneMat.parquet:zoneMat[z.floor];
+ const t=m.map.clone();t.needsUpdate=true;t.repeat.set(z.size[0]/(z.floor==='stone'?3:2.2),z.size[1]/(z.floor==='stone'?3:2.2));
+ const f=box(z.size[0]-.3,.04,z.size[1]-.3,M(0xffffff,{map:t,roughness:m.roughness}),z.c[0],.02,z.c[1]);f.castShadow=false});
+// walls: wood wainscot + damask + gold rails
+function wallRun(len,x,z,ry){const g=new T.Group();g.position.set(x,0,z);g.rotation.y=ry;scene.add(g);
+ const pt=TX.panel.clone();pt.needsUpdate=true;pt.repeat.set(len/4,1);
+ box(len,1.6,.42,M(0xffffff,{map:pt,roughness:.55}),0,.8,0,g);
+ const dt=TX.damask.clone();dt.needsUpdate=true;dt.repeat.set(len/2.2,2);
+ box(len,4.4,.4,M(0xffffff,{map:dt,roughness:.85}),0,3.8,0,g);
+ box(len,.12,.5,gold,0,1.62,0,g);box(len,.25,.55,darkwood,0,5.95,0,g);box(len,.06,.56,gold,0,5.8,0,g);box(len,.12,.48,darkwood,0,.06,0,g);return g}
+wallRun(38,0,-14.2,0);wallRun(28.4,-19.2,0,Math.PI/2);
+function windowAt(x,y,z,ry,w=3.2,h=2.8){const g=new T.Group();g.position.set(x,y,z);g.rotation.y=ry;scene.add(g);
+ box(w,h,.06,glass,0,0,.22,g);box(w+.3,.18,.2,darkwood,0,h/2,.25,g);box(w+.3,.18,.3,darkwood,0,-h/2,.28,g);box(.18,h,.2,darkwood,-w/2,0,.25,g);box(.18,h,.2,darkwood,w/2,0,.25,g);box(.08,h,.16,darkwood,0,0,.26,g);box(w,.08,.16,darkwood,0,h*.15,.26,g);
+ box(.5,h+.4,.12,M(0x6e0f17),-w/2-.35,0,.3,g);box(.5,h+.4,.12,M(0x6e0f17),w/2+.35,0,.3,g);box(w+1.4,.2,.18,gold,0,h/2+.3,.3,g)}
+[-15,-7].forEach(x=>windowAt(x,3.6,-14.2,0));
+[-10.5,-4].forEach(z=>windowAt(-19.2,3.6,z,Math.PI/2,2.6));
+// paintings, sconces, clock
+function frame(x,y,z,ry,w,h){const m=new T.Mesh(new T.BoxGeometry(w,h,.1),[gold,gold,gold,gold,M(0xffffff,{map:painting(w,h)}),gold]);m.position.set(x,y,z);m.rotation.y=ry;scene.add(m)}
+frame(-11,3.8,-13.95,0,2.2,1.6);frame(17.2,3.8,-13.95,0,2,1.5);frame(-18.95,3.8,-7.25,Math.PI/2,1.6,1.2);
+function sconce(x,y,z,ry){const g=new T.Group();g.position.set(x,y,z);g.rotation.y=ry;scene.add(g);box(.18,.4,.08,brass,0,0,.25,g);cyl(.06,.14,.22,M(0xfff1d6,{emissive:0xffc070,emissiveIntensity:1}),0,.28,.36,g,12)}
+[-17.2,-12.8,-9.2,-4.8,3.5,7.5,15].forEach(x=>sconce(x,2.6,-14.2,0));[-12.5,-1.5,4,12.8].forEach(z=>sconce(-19.2,2.6,z,Math.PI/2));
+const clock=new T.Group();clock.position.set(5.4,4.2,-13.92);scene.add(clock);
+{const face=new T.Mesh(new T.CylinderGeometry(.6,.6,.08,32),M(0xf3ead8));face.rotation.x=Math.PI/2;clock.add(face);const rim=new T.Mesh(new T.TorusGeometry(.62,.07,8,32),gold);clock.add(rim);
+ for(let i=0;i<12;i++){const a=i/12*Math.PI*2;box(.04,.1,.02,black,Math.sin(a)*.5,Math.cos(a)*.5,.05,clock)}}
+const hH=new T.Group(),mH=new T.Group();clock.add(hH,mH);box(.05,.3,.02,black,0,.15,.07,hH);box(.035,.45,.02,black,0,.22,.08,mH);
+// chandeliers
+const chand=[];
+function chandelier(x,z,h=6){const g=new T.Group();g.position.set(x,0,z);scene.add(g);cyl(.03,.03,1.2,brass,0,h-.6,0,g,6);
+ const ring=new T.Mesh(new T.TorusGeometry(.7,.05,8,24),gold);ring.rotation.x=Math.PI/2;ring.position.y=h-1.25;g.add(ring);
+ ball(.18,gold,0,h-1.3,0,g);for(let i=0;i<8;i++){const a=i/8*Math.PI*2;cyl(.025,.025,.18,brass,Math.cos(a)*.7,h-1.15,Math.sin(a)*.7,g,6);const b=ball(.08,M(0xfff1d6,{emissive:0xffc070,emissiveIntensity:1.6}),Math.cos(a)*.7,h-1.0,Math.sin(a)*.7,g);b.castShadow=false}
+ for(let i=0;i<6;i++){const a=i/6*Math.PI*2;const d=add(new T.OctahedronGeometry(.07),M(0xffffff,{transparent:true,opacity:.7,metalness:.2,roughness:.05}),Math.cos(a)*.45,h-1.55,Math.sin(a)*.45,g);d.castShadow=false}
+ const L=new T.PointLight(0xffc27a,.6,11,2);L.position.set(0,h-1.2,0);g.add(L);chand.push(L)}
+chandelier(-11,-7.5);chandelier(1.5,-6);chandelier(9.2,-5.2);chandelier(-12,7.5);chandelier(0.25,7.8);
+
+// partitions: wood half-walls with glass
+[-3.75,6.75].forEach(x=>{box(.18,1,10.6,mahog,x,.5,-7.5);box(.24,.06,10.7,gold,x,1.02,-7.5);const p=box(.06,1.2,10.6,clear,x,1.62,-7.5);p.castShadow=false;box(.14,.08,10.6,darkwood,x,2.24,-7.5)});
+
+// signs
+sign(['THE FAMILY BUSINESS','Sleep sounds · lullabies · growth'],5,2.5,12.5,3.8,-13.97);
+sign(['THE BOOKS','Watch hours  640 / 4,000','Subscribers  212','Affiliate clicks  38'],5.6,2.8,1.5,3.7,-13.97,0,'#0f2a1c','#e6f2e6','#e8c766');
+sign(['TODAY’S BUSINESS','2 sleep videos','1 lullaby','1 affiliate guide','5 clips to review'],4.4,2.8,-18.97,3.6,0.8,Math.PI/2,'#1f2620','#e9e4d6','#e8c766','#6b4a2a');
+
+// ---------- people (agents and helper bots) wear fedoras
+function makeBot(color,walker,suit){
+ const g=new T.Group();
+ const torso=cyl(.32,.38,.8,M(suit??color,{roughness:.55}),0,1.05,0,g);
+ box(.16,.18,.05,ivory,0,1.36,-.33,g);box(.09,.38,.05,M(walker?0x8b1a1a:color,{roughness:.4}),0,1.16,-.36,g);
+ const head=ball(.3,M(0xf3e1c8,{roughness:.45}),0,1.72,0,g);
+ const visor=box(.42,.1,.1,M(0x141212,{emissive:walker?0x8b1a1a:color,emissiveIntensity:.8}),0,1.72,-.27,g);visor.castShadow=false;
+ cyl(.46,.46,.03,black,0,1.95,0,g,24);cyl(.27,.31,.3,black,0,2.11,0,g,20);cyl(.315,.315,.07,M(walker?0x8b1a1a:color),0,2.0,0,g,20);
+ const arms=[-1,1].map(s=>box(.12,.12,.55,M(suit??color),.32*s,1.12,-.3,g));
+ const legs=walker?[-1,1].map(s=>box(.14,.65,.14,M(suit??0x1a1a1a),.14*s,.33,0,g)):[];
+ return {g,torso,head,arms,legs};
+}
+
+// desks: mahogany with green banker's lamps
+function desk(x,z,color,lit){
+ const g=new T.Group();g.position.set(x,0,z);scene.add(g);
+ box(3,.14,1.5,mahog,0,1,-.3,g);box(3.04,.04,1.54,gold,0,.92,-.3,g);
+ box(.9,.9,1.3,darkwood,-1.05,.46,-.3,g);box(.9,.9,1.3,darkwood,1.05,.46,-.3,g);
+ [-.15,.15].forEach(yy=>box(.05,.05,.02,gold,-1.05,.46+yy,.36,g));
+ const frame=box(1.4,.85,.08,black,0,1.55,-.85,g);
+ const scr=box(1.28,.72,.02,M(color,{emissive:color,emissiveIntensity:lit?.6:.12,roughness:.3}),0,1.55,-.8,g);
+ box(.1,.3,.1,brass,0,1.15,-.85,g);box(.9,.04,.3,M(0x2b2420),0,1.09,-.1,g);
+ cyl(.1,.12,.05,brass,1.1,1.1,-.6,g,12);cyl(.02,.02,.3,brass,1.1,1.25,-.6,g,6);const sh=box(.5,.12,.2,M(0x1d5c3a,{emissive:0x2e8b57,emissiveIntensity:.35,roughness:.3}),1.1,1.42,-.55,g);
+ box(.9,.12,.9,leather,0,.6,.9,g);box(.9,1,.12,leather,0,1.15,1.35,g);box(1,.08,.14,gold,0,1.66,1.36,g);cyl(.06,.06,.55,brass,0,.3,.9,g,8);
+ return {g,scr,frame};
+}
+function plant(x,z,s=1){cyl(.35*s,.28*s,.6*s,pot,x,.3*s,z);cyl(.37*s,.37*s,.06*s,gold,x,.6*s,z);add(new T.IcosahedronGeometry(.6*s,0),leaf,x,1.05*s,z)}
+function cypress(x,z){cyl(.4,.32,.7,pot,x,.35,z,scene,12);cyl(.08,.1,.6,darkwood,x,.95,z,scene,6);const c=add(new T.ConeGeometry(.55,3,10),leaf,x,2.6,z);c.scale.set(1,1,1)}
+function chair(x,z,ry,mat=leather){const g=new T.Group();g.position.set(x,0,z);g.rotation.y=ry;scene.add(g);box(.6,.1,.6,mat,0,.55,0,g);box(.6,.7,.1,mat,0,.9,.28,g);cyl(.05,.05,.5,brass,0,.27,0,g,8)}
+function sofa(x,z,ry,w,mat){const g=new T.Group();g.position.set(x,0,z);g.rotation.y=ry;scene.add(g);
+ box(w,.45,1.1,mat,0,.32,0,g);box(w,.75,.3,mat,0,.8,.42,g);[-1,1].forEach(s=>{box(.32,.65,1.1,mat,s*(w/2-.16),.6,0,g);cyl(.18,.18,1.1,mat,s*(w/2-.16),.95,0,g,12).rotation.x=Math.PI/2});
+ const n=Math.max(2,Math.round(w/1.4));for(let i=0;i<n;i++)box((w-.6)/n-.08,.14,.9,mat,-w/2+.3+(i+.5)*(w-.6)/n,.62,-.05,g);
+ for(let i=0;i<Math.round(w*2);i++)ball(.035,gold,-w/2+.4+i*(w-.8)/Math.max(1,Math.round(w*2)-1),.95,.27,g);
+ [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([a,b])=>cyl(.05,.03,.12,brass,a*(w/2-.2),.05,b*.45,g,8))}
+
+// ===== Content Studio
+const agentObjs={};
+{const b=box(3,2.6,3,clear,-16.4,1.3,-4.4);b.castShadow=false;box(3.1,.12,3.1,darkwood,-16.4,2.64,-4.4);[[-1.5,-1.5],[1.5,-1.5],[-1.5,1.5],[1.5,1.5]].forEach(([a,c])=>box(.1,2.6,.1,darkwood,-16.4+a,1.3,-4.4+c));
+ cyl(.03,.03,1.4,brass,-16.4,.7,-4.4,scene,8);const mic=box(.22,.36,.14,M(0xd7d2c8,{metalness:.6,roughness:.25}),-16.4,1.55,-4.4);cyl(.3,.35,.05,brass,-16.4,.03,-4.4,scene,16);
+ sign(['ON AIR'],1.2,.55,-16.4,2.25,-2.88,0,'#3a0d0d','#fff','#ff5a4d','#c9a227')}
+// gramophone
+{box(.9,.7,.9,mahog,-5.2,.35,-12.8);box(.6,.2,.6,darkwood,-5.2,.8,-12.8);const horn=add(new T.ConeGeometry(.45,.9,20,1,true),gold,-5.2,1.35,-12.5);horn.rotation.x=-Math.PI/2.6;cyl(.02,.02,.5,brass,-5.2,1.05,-12.8,scene,6)}
+plant(-18,-12.8);
+
+// ===== Growth: chalkboard
+box(.1,1.6,3,M(0x1f3326),6.5,1.7,-4.6);box(.14,1.8,3.2,mahog,6.56,1.7,-4.6);
+sign(['THE PLAN','1 video a day','Hit 4,000 hours'],2.8,1.4,6.43,1.7,-4.6,-Math.PI/2,'#1f3326','#e9e4d6','#e9e4d6','#1f3326');
+plant(5.8,-12.8,.8);
+// coat rack
+{cyl(.04,.05,2,brass,5.9,1,-2.7,scene,8);cyl(.3,.35,.05,brass,5.9,.03,-2.7,scene,12);[0,2.1,4.2].forEach(a=>{const hx=5.9+Math.cos(a)*.22,hz=-2.7+Math.sin(a)*.22;cyl(.24,.24,.02,black,hx,1.88,hz,scene,16);cyl(.14,.16,.16,black,hx,1.97,hz,scene,14)})}
+
+// ===== The Boss's Office
+{const cx=14.6,cz=-7;
+ [[6,cx,cz+3,0],[6,cx-3,cz,Math.PI/2]].forEach(([w,x,z,r])=>{const g=new T.Group();g.position.set(x,0,z);g.rotation.y=r;scene.add(g);box(w,.9,.12,mahog,0,.45,0,g);const p=box(w,1.6,.05,clear,0,1.7,0,g);p.castShadow=false;box(w,.1,.14,gold,0,.92,0,g);box(w,.14,.14,darkwood,0,2.55,0,g)});
+ box(3.2,.12,1.4,mahog,cx,.95,cz);box(3.24,.04,1.44,gold,cx,.88,cz);box(.3,.9,.3,darkwood,cx-1.1,.45,cz);box(.3,.9,.3,darkwood,cx+1.1,.45,cz);
+ [[-1,-1.1,Math.PI],[0,-1.1,Math.PI],[1,-1.1,Math.PI],[-1,1.1,0],[0,1.1,0],[1,1.1,0]].forEach(([a,b,r])=>chair(cx+a,cz+b,r));
+ box(2.6,1.4,.08,M(0x141212,{emissive:0x8a63d2,emissiveIntensity:.35}),cx,1.9,cz-2.9);box(2.8,1.6,.06,gold,cx,1.9,cz-2.95)}
+// vault
+{box(1.8,2.2,1,steel,8.4,1.1,-13.3);box(1.5,1.9,.06,M(0x6e7276,{metalness:.8,roughness:.25}),8.4,1.1,-12.78);
+ const dial=cyl(.28,.28,.08,M(0x2c2f33,{metalness:.8,roughness:.3}),8.4,1.3,-12.72,scene,24);dial.rotation.x=Math.PI/2;
+ [0,1,2].forEach(i=>{const s=box(.05,.5,.05,brass,8.4,1.3,-12.68);s.rotation.z=i*Math.PI/3});box(.5,.06,.06,brass,8.4,.7,-12.7)}
+// globe
+{cyl(.05,.07,.9,brass,8,.45,-7.6,scene,8);const gl=ball(.38,M(0x3f6e8c,{roughness:.6}),8,1.2,-7.6);const r=new T.Mesh(new T.TorusGeometry(.46,.025,6,24),brass);r.position.set(8,1.2,-7.6);r.rotation.y=.4;scene.add(r)}
+plant(17.8,-1.2,.8);
+
+// ===== Speakeasy Cafe
+box(1.3,1.2,7.4,mahog,-17.5,.6,6.7);box(1.45,.1,7.6,M(0x2b140b,{roughness:.3}),-17.55,1.24,6.7);
+{const r=cyl(.035,.035,7.4,brass,-16.8,.25,6.7,scene,8);r.rotation.x=Math.PI/2}
+box(.6,.7,.5,M(0x8a8f94,{metalness:.7,roughness:.25}),-17.6,1.64,3.6);cyl(.06,.06,.12,ivory,-17.35,1.35,3.6,scene,8);
+box(.3,2.4,6,darkwood,-19,2.2,8.5);[1.6,2.4,3.2].forEach(y=>box(.5,.06,6,mahog,-18.8,y,8.5));
+[1.6,2.4,3.2].forEach((y,r)=>{for(let i=0;i<10;i++)cyl(.07,.08,.38,M([0x8a4b12,0x2f5d33,0xcfe3e8,0x6e0f17][(i+r)%4],{roughness:.15,transparent:true,opacity:.9}),-18.75,y+.22,5.9+i*.55,scene,10)});
+box(1.1,2.4,1,ivory,-17.6,1.2,11.9);box(.04,.8,.06,brass,-17.04,1.6,11.6);
+[[-13,4.5],[-9,7.6],[-13,10.6]].forEach(([x,z])=>{cyl(.9,.9,.06,ivory,x,1.0,z,scene,28);cyl(.95,.85,.25,ivory,x,.86,z,scene,28);cyl(.08,.3,1,darkwood,x,.45,z,scene,10);
+ [[1.25,0,Math.PI/2],[-1.25,0,-Math.PI/2],[0,1.25,0],[0,-1.25,Math.PI]].forEach(([a,b,r])=>chair(x+a,z+b,r));
+ cyl(.06,.06,.18,ivory,x,1.12,z,scene,10);const f=ball(.05,flame,x,1.25,z);f.castShadow=false;cyl(.08,.07,.16,ivory,x+.35,1.11,z+.2,scene,10)});
+// jukebox
+{box(1.1,1.4,.7,mahog,-7.2,.7,12.6);const top=cyl(.55,.55,.7,mahog,-7.2,1.4,12.6,scene,20);top.rotation.x=Math.PI/2;top.scale.set(1,1,1);
+ box(.8,.5,.05,M(0xff8a3d,{emissive:0xff6a1a,emissiveIntensity:.9}),-7.2,1.0,12.23);box(.8,.08,.05,M(0x9b5cff,{emissive:0x7a3cff,emissiveIntensity:1}),-7.2,.62,12.23);box(.08,1.2,.05,gold,-7.65,1,12.23);box(.08,1.2,.05,gold,-6.75,1,12.23)}
+plant(-6.6,2.6,.8);
+
+// ===== Velvet Lounge
+{const r=box(8,.03,5.5,M(0xffffff,{map:TX.rug,roughness:.95}),0.25,.06,8);r.castShadow=false}
+sofa(0.25,11.2,0,5,leather);sofa(-3.4,8,-Math.PI/2,3.4,M(0x1d4a35,{roughness:.5}));
+box(2.2,.1,1.1,mahog,0.25,.55,8);box(2.24,.04,1.14,gold,0.25,.5,8);[[-1,-.45],[1,-.45],[-1,.45],[1,.45]].forEach(([a,b])=>box(.08,.5,.08,darkwood,.25+a,.25,8+b));
+cyl(.1,.1,.15,ivory,.6,.68,8,scene,10);ball(.12,M(0x6e0f17),-.2,.68,8);
+box(3.8,.7,.6,mahog,0.25,.35,4.2);box(3.84,.05,.64,gold,0.25,.72,4.2);
+box(3.7,2.2,.14,gold,0.25,1.85,4.2);
+sign(['NOW SHOWING','Rain on window · 8 hours'],3.3,1.8,0.25,1.85,4.28,0,'#120d0b','#f3e7d3','#e8c766','#120d0b');
+// grand piano
+{const pg=new T.Group();pg.position.set(4.5,0,8);pg.rotation.y=-.5;scene.add(pg);box(1.5,.35,2.1,black,0,.85,0,pg);const lid=box(1.5,.04,2.1,black,0,1.35,.15,pg);lid.rotation.x=-.45;lid.position.y=1.38;
+ box(1.5,.08,.3,ivory,0,1.04,-1.1,pg);[[-.65,-.9],[.65,-.9],[0,.9]].forEach(([a,b])=>box(.1,.7,.1,black,a,.35,b,pg));chair(4.5+Math.sin(.5)*1.8,8-Math.cos(.5)*1.8,-.5+Math.PI,black)}
+// bookshelf + floor lamp
+box(2.6,2.4,.5,mahog,4.9,1.2,12.6);[0,1].forEach(r=>[0,1,2,3].forEach(i=>box(.25,.5,.35,M([0x6e0f17,0x1d4a35,0x2b2420,0x8a6a1c][(i+r)%4]),4.1+i*.5,.75+r*.9,12.5)));
+{cyl(.03,.03,1.8,brass,-3.6,.9,11.6,scene,8);cyl(.25,.3,.05,brass,-3.6,.03,11.6,scene,12);cyl(.25,.4,.4,M(0xf2d9a6,{emissive:0xffb35c,emissiveIntensity:.6}),-3.6,1.85,11.6,scene,16)}
+
+// ===== Courtyard & Billiards
+// fountain
+{const fx=12.25,fz=8.5;cyl(1.6,1.75,.55,M(0xcfc4b0,{roughness:.9}),fx,.27,fz,scene,32);const w=cyl(1.45,1.45,.04,M(0x3f8fb0,{emissive:0x2a6f90,emissiveIntensity:.4,roughness:.1,transparent:true,opacity:.85}),fx,.52,fz,scene,32);w.castShadow=false;
+ cyl(.18,.25,1.2,M(0xcfc4b0),fx,1,fz,scene,12);cyl(.6,.3,.25,M(0xcfc4b0),fx,1.6,fz,scene,20);const w2=cyl(.52,.52,.03,M(0x5fb0d0,{emissive:0x2a6f90,emissiveIntensity:.5}),fx,1.72,fz,scene,20);w2.castShadow=false;ball(.12,gold,fx,1.85,fz)}
+// pool table
+{const px=12.2,pz=4;box(3,.12,1.6,M(0x0f5a32,{roughness:.9}),px,.9,pz);box(3.3,.18,.16,mahog,px,.95,pz-.88);box(3.3,.18,.16,mahog,px,.95,pz+.88);box(.16,.18,1.9,mahog,px-1.57,.95,pz);box(.16,.18,1.9,mahog,px+1.57,.95,pz);
+ [[-1.4,-.7],[1.4,-.7],[-1.4,.7],[1.4,.7]].forEach(([a,b])=>box(.18,.85,.18,mahog,px+a,.42,pz+b));
+ [[0,0,0xffffff],[.6,.1,0xf2b134],[.72,-.08,0x8b1a1a],[.72,.16,0x14213d],[.84,0,0x141212],[.84,.24,0x2e6b3a]].forEach(([a,b,c])=>ball(.06,M(c,{roughness:.2}),px+a,1.02,pz+b));
+ const cue=cyl(.02,.03,1.6,M(0xd8b07a),px-.7,1.05,pz+.25,scene,6);cue.rotation.z=Math.PI/2}
+// loungers + trees + palms
+[[17.3,6.6],[17.3,10.2]].forEach(([x,z])=>{box(.8,.12,2,mahog,x,.4,z);const b=box(.8,.1,.8,mahog,x,.7,z-.85);b.rotation.x=.6;box(.7,.08,1.8,ivory,x,.5,z+.05);[[-.35,-.9],[.35,-.9],[-.35,.9],[.35,.9]].forEach(([a,c])=>box(.06,.35,.06,darkwood,x+a,.17,z+c))});
+cypress(7.4,12.6);cypress(17.6,12.6);cypress(17.6,2.6);cypress(7.4,2.6);
+plant(9.6,10.8,.9);plant(14.9,10.8,.9);
+
+// ===== Agents
+AGENTS.forEach(a=>{
+ const d=desk(a.desk[0],a.desk[1],a.color,!a.sofa);
+ const bot=makeBot(a.color,false,0x24201d);
+ if(a.sofa){bot.g.position.set(a.sofa[0],-.05,a.sofa[1]);scene.add(bot.g)}else{bot.g.position.set(0,0,.85);d.g.add(bot.g)}
+ [bot.torso,bot.head].forEach(m=>{m.userData.id=a.id});
+ [d.scr,d.frame].forEach(m=>{m.userData.id=a.id;m.userData.screen=true});
+ agentObjs[a.id]={...bot,scr:d.scr,frame:d.frame,phase:Math.random()*6};
+ const t=document.createElement('div');t.className='tag';t.innerHTML=`<i style="background:${STATUS[a.status]}"></i>${esc(a.name)}`;
+ t.onclick=()=>openAgent(a.id);tagsEl.appendChild(t);a.tag=t;
+});
+const pick=[];Object.values(agentObjs).forEach(o=>pick.push(o.torso,o.head,o.scr,o.frame));
+
+// walking helper bots in pinstripe-dark suits
+const WALKERS=[
+ {suit:0x2a2a2e,pts:[[0,0,1.5],[-15.8,4.4,3],[-11,6.2,2],[-2,1,0],[2.2,6.4,2.5],[2,0,0],[8,-1,1]]},
+ {suit:0x3a2f2a,pts:[[8.6,1.6,0],[15.8,2,1.5],[15.8,12,0],[9,12,2],[9,6.2,0],[10.4,1.4,1]]},
+ {suit:0x1f2633,pts:[[-12,0,0],[-6,0,1],[-6,-2.8,2.5],[-12,-2.8,0],[-16,0,1.5],[-15.2,7.6,2],[-11.2,7.6,0],[-11.2,2,0]]}
+];
+WALKERS.forEach(w=>{w.bot=makeBot(0x8b1a1a,true,w.suit);scene.add(w.bot.g);w.i=0;w.wait=0;w.bot.g.position.set(w.pts[0][0],0,w.pts[0][1]);w.phase=Math.random()*6});
+
+// UI: tags for zones and nav
+ZONES.forEach(z=>{const t=document.createElement('div');t.className='tag zone';t.textContent=z.name;t.onclick=()=>openZone(z.id);tagsEl.appendChild(t);z.tag=t;
+ const b=document.createElement('button');b.textContent=z.name;b.onclick=()=>openZone(z.id);nav.appendChild(b);z.btn=b});
+
+const card=document.getElementById('card'),cardBody=document.getElementById('cardBody');
+let flyTo=null;
+function stopTour(){ctl.autoRotate=false;tourBtn.textContent='Auto-rotate: off'}
+function mark(id){AGENTS.forEach(x=>x.tag.classList.toggle('on',x.id===id));ZONES.forEach(z=>{z.tag.classList.toggle('on',z.id===id);z.btn.classList.toggle('on',z.id===id)})}
+function openZone(id){
+ const z=ZONES.find(x=>x.id===id);mark(id);
+ const here=AGENTS.filter(a=>(a.zone===id&&!a.sofa)||(a.sofa&&id==='lounge'));
+ cardBody.innerHTML=`<span class="pill" style="background:#1a1210;color:#e8c766">Room</span><h2>${esc(z.name)}</h2><p class="role">${esc(z.desc)}</p>
+ <ul>${z.items.map(([t,s])=>`<li><span>${esc(t)}</span><span>${esc(s)}</span></li>`).join('')}</ul>
+ ${here.length?`<p class="note">Agents here: ${here.map(a=>esc(a.name)).join(', ')}</p>`:''}`;
+ card.classList.add('open');
+ flyTo={t:new T.Vector3(z.c[0],.8,z.c[1]),c:new T.Vector3(z.c[0]+9,12,z.c[1]+13)};stopTour();
+}
+function openAgent(id){
+ const a=AGENTS.find(x=>x.id===id);mark(id);
+ cardBody.innerHTML=`<span class="pill" style="background:${a.css}">${esc(a.plugin)}</span><h2>${esc(a.name)}</h2><p class="role">${esc(a.role)}</p>
+ <ul>${a.tasks.map(([t,s])=>`<li><span>${esc(t)}</span><span>${esc(s)}</span></li>`).join('')}</ul>
+ <p class="note" style="margin-bottom:12px">Status: ${esc(a.status)}.</p><button id="viewScr">View screen</button>`;
+ document.getElementById('viewScr').onclick=()=>openScreen(id);
+ card.classList.add('open');
+ const p=new T.Vector3();agentObjs[id].head.getWorldPosition(p);
+ flyTo={t:new T.Vector3(p.x,1.2,p.z),c:new T.Vector3(p.x+4,6.5,p.z+(p.z<0?6.5:-6.5))};stopTour();
+}
+// ===== Live screens
+const scrEl=document.getElementById('screen'),mBody=document.getElementById('mBody'),mTitle=document.getElementById('mTitle'),mFoot=document.getElementById('mFoot');
+let scrTimers=[],scrRaf=0;
+const every=(ms,f)=>{scrTimers.push(setInterval(f,ms))};
+function closeScreen(){scrEl.classList.remove('open');scrTimers.forEach(clearInterval);scrTimers=[];cancelAnimationFrame(scrRaf)}
+document.getElementById('mClose').onclick=closeScreen;
+scrEl.addEventListener('click',e=>{if(e.target===scrEl)closeScreen()});
+addEventListener('keydown',e=>{if(e.key==='Escape')closeScreen()});
+const prog=(id,col,p)=>`<div class="prog"><i id="${id}" style="width:${p}%;background:${col}"></i></div>`;
+const SCREENS={
+ sound(){
+  mTitle.textContent='SoundForge — brown_noise_baby_sleep_10h.wav';
+  mBody.innerHTML=`<h3>Rendering 10-hour brown noise</h3><p class="sub">Deep, low rumble for baby sleep · no loops you can hear · fade-in 30 s</p><canvas id="wave"></canvas>${prog('p1','#3b8fd9',63)}<p class="sub" id="pt" style="margin:0">63% · 6 h 18 m of 10 h rendered</p>`;
+  mFoot.innerHTML='<span>Next: Rain on window – 8 h visual (dark blue, slow drops)</span><span>Then: Black-screen fan sound</span>';
+  let p=63;every(900,()=>{p=p>=99?63:p+.4;document.getElementById('p1').style.width=p+'%';document.getElementById('pt').textContent=`${Math.floor(p)}% · ${Math.floor(p/10)} h ${Math.floor(p%10*6)} m of 10 h rendered`});
+  const c=document.getElementById('wave'),g=c.getContext('2d');let t=0;
+  const draw=()=>{const w=c.width=c.clientWidth*devicePixelRatio,h=c.height=c.clientHeight*devicePixelRatio;g.clearRect(0,0,w,h);g.fillStyle='#3b8fd9';
+   const n=120,bw=w/n;for(let i=0;i<n;i++){const a=(Math.sin(i*.31+t)*.3+Math.sin(i*.07-t*.6)*.4+Math.random()*.3)*.5+.5;const bh=a*h*.85;g.globalAlpha=.35+a*.6;g.fillRect(i*bw+1,(h-bh)/2,bw-2,bh)}
+   t+=.05;if(!reduce)scrRaf=requestAnimationFrame(draw)};draw();
+ },
+ kids(){
+  mTitle.textContent='Lullaby Studio — Twinkle Twinkle (new arrangement)';
+  const L=['Twinkle, twinkle, little star,','How I wonder what you are!','Up above the world so high,','Like a diamond in the sky.','Twinkle, twinkle, little star,','How I wonder what you are!'];
+  mBody.innerHTML=`<div class="split"><div><h3>Recording vocals</h3><p class="sub">Public-domain lyrics (1806) · soft voice · 72 bpm</p><div class="lyr">${L.map(l=>`<p>${esc(l)}</p>`).join('')}</div></div>
+  <div class="app"><div style="font-size:54px">⭐</div><div class="big" style="font-size:22px">Scene 2 of 6</div><p class="sub">Animating: sleepy moon over the hills</p>${prog('p2','#f2b134',38)}<div><span class="chip">Music: Suno</span><span class="chip">Voice: ElevenLabs</span><span class="chip">Animation: Kling</span></div></div></div>`;
+  mFoot.innerHTML='<span>Made for Kids ✓</span><span>Next: 30-min nursery rhyme compilation</span>';
+  let i=0,p=38;const ps=[...mBody.querySelectorAll('.lyr p')];const step=()=>{ps.forEach((e,k)=>e.classList.toggle('now',k===i));i=(i+1)%ps.length;p=p>=96?38:p+3;document.getElementById('p2').style.width=p+'%'};step();every(1600,step);
+ },
+ web(){
+  mTitle.textContent='Code editor — sleep-sounds-app / timer.js';
+  const code=`// Sleep timer for the baby sleep sounds app
+function startTimer(minutes) {
+  const end = Date.now() + minutes * 60000;
+  const tick = () => {
+    const left = Math.max(0, end - Date.now());
+    show(format(left));
+    if (left === 0) fadeOut(player, 20);
+    else requestAnimationFrame(tick);
+  };
+  tick();
+}
+// fade the noise out gently so baby doesn't wake`;
+  mBody.innerHTML=`<div class="split"><pre class="code" id="code"></pre><div class="app"><p class="sub" style="margin:0">Live preview</p><div class="big" id="clock">45:00</div><div><span class="chip">Brown</span><span class="chip">White</span><span class="chip">Rain</span></div><p class="sub" style="margin:12px 0 0">Recommended: white noise machine → affiliate link</p></div></div>`;
+  mFoot.innerHTML='<span>Also open: Guide — best white noise machines (waiting for your review)</span>';
+  let n=0;every(35,()=>{n=n>=code.length+60?0:n+1;document.getElementById('code').textContent=code.slice(0,n)+(n%20<10?'▌':' ')});
+  let s=2700;every(1000,()=>{s=s<=0?2700:s-1;document.getElementById('clock').textContent=`${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`});
+ },
+ clip(){
+  mTitle.textContent='Locked — Clipping Desk';
+  mBody.innerHTML=`<div class="lock"><div><div class="big" id="lk"></div><p class="sub" style="margin:10px 0 4px">On break in the lounge ☕</p><p class="sub">Last task: Shortlist 3 music campaigns</p>
+  <div class="clips" style="text-align:left;margin-top:10px"><div><span>Clip 1 — podcast hook</span><span>Needs you</span></div><div><span>Clip 2 — song trend</span><span>Ready</span></div><div><span>Clip 3 — funny moment</span><span>Cutting</span></div></div></div></div>`;
+  mFoot.innerHTML='<span>Back at desk when a new campaign opens</span><span>Pays per 1,000 verified views</span>';
+  const clk=()=>{document.getElementById('lk').textContent=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})};clk();every(10000,clk);
+ },
+ boss(){
+  mTitle.textContent='Planner — December upload calendar';
+  const D=[['Mon',[['Brown noise 10h','#7fb3ff']]],['Tue',[['Twinkle Twinkle','#ffd27a']]],['Wed',[['Guide: white noise','#7fe0a8'],['5 clips','#ffa08a']]],['Thu',[['Rain 8h','#7fb3ff']]],['Fri',[['Brahms’ Lullaby','#ffd27a']]],['Sat',[['Fan sound','#7fb3ff']]],['Sun',[['Weekly report','#c4a8f0']]]];
+  mBody.innerHTML=`<h3>This week</h3><p class="sub">7 uploads planned · 1 needs your approval</p><div class="week">${D.map(([d,it])=>`<div><b>${d}</b>${it.map(([t,c])=>`<span style="background:${c}">${esc(t)}</span>`).join('')}</div>`).join('')}</div>
+  <p class="sub" style="margin:0">Watch hours toward monetization: <b style="color:#fff" id="wh">640</b> / 4,000</p>${prog('p3','#8a63d2',16)}`;
+  mFoot.innerHTML='<span>Costs this month: US$20 (Claude Pro)</span><span>Earnings: not monetized yet</span>';
+  let w=640;every(1500,()=>{w=w>=700?640:w+1;document.getElementById('wh').textContent=w;document.getElementById('p3').style.width=(w/40)+'%'});
+ }
+};
+function openScreen(id){closeScreen();SCREENS[id]();scrEl.classList.add('open');document.getElementById('mClose').focus()}
+
+
+document.getElementById('close').onclick=()=>{card.classList.remove('open');mark(null)};
+const tourBtn=document.getElementById('tour');
+tourBtn.onclick=()=>{ctl.autoRotate=!ctl.autoRotate;tourBtn.textContent='Auto-rotate: '+(ctl.autoRotate?'on':'off')};
+document.getElementById('reset').onclick=()=>{flyTo={t:HOME.t.clone(),c:HOME.c.clone()};card.classList.remove('open');mark(null)};
+
+// picking
+const ray=new T.Raycaster(),mouse=new T.Vector2();let down=null;
+renderer.domElement.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];flyTo=null});
+renderer.domElement.addEventListener('pointerup',e=>{
+ if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;
+ const r=renderer.domElement.getBoundingClientRect();
+ mouse.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);
+ ray.setFromCamera(mouse,cam);const h=ray.intersectObjects(pick)[0];if(h)(h.object.userData.screen?openScreen:openAgent)(h.object.userData.id);
+});
+
+// theme: night makes it moodier, chandeliers glow brighter
+function theme(){const d=dark();hemi.intensity=d?.32:.6;sun.intensity=d?.35:.8;glass.emissiveIntensity=d?.12:.35;glass.color.set(d?0x1c2440:0xffd9a0);chand.forEach(L=>L.intensity=d?1.1:.6)}
+theme();matchMedia('(prefers-color-scheme: dark)').addEventListener('change',theme);
+new MutationObserver(theme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
+function size(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.fov=w<600?58:40;cam.updateProjectionMatrix()}
+const ro=new ResizeObserver(size);ro.observe(stage);size();
+
+const clk=new T.Clock(),v=new T.Vector3(),tmp=new T.Vector3();
+function loop(){
+ const dt=Math.min(clk.getDelta(),.05),t=clk.elapsedTime;
+ const now=new Date();hH.rotation.z=-((now.getHours()%12)+now.getMinutes()/60)/12*Math.PI*2;mH.rotation.z=-(now.getMinutes()+now.getSeconds()/60)/60*Math.PI*2;
+ if(!reduce){
+  AGENTS.forEach(a=>{const o=agentObjs[a.id];
+   if(a.status==='Working'){o.arms[0].position.y=1.12+Math.sin(t*14+o.phase)*.03;o.arms[1].position.y=1.12+Math.cos(t*13+o.phase)*.03;o.head.rotation.y=Math.sin(t*.7+o.phase)*.25;o.scr.material.emissiveIntensity=.5+Math.sin(t*3+o.phase)*.12}
+   else{o.head.rotation.y=Math.sin(t*.4)*.35;o.g.position.y=-.05+Math.sin(t*1.2)*.02}});
+  WALKERS.forEach(w=>{const g=w.bot.g,p=w.pts[w.i];
+   if(w.wait>0){w.wait-=dt;w.bot.legs.forEach(l=>l.rotation.x*=.8);w.bot.head.rotation.y=Math.sin(t*1.5+w.phase)*.4;return}
+   const dx=p[0]-g.position.x,dz=p[1]-g.position.z,dist=Math.hypot(dx,dz);
+   if(dist<.08){w.wait=p[2];w.i=(w.i+1)%w.pts.length;return}
+   const sp=Math.min(1.6*dt,dist);g.position.x+=dx/dist*sp;g.position.z+=dz/dist*sp;
+   const want=Math.atan2(-dx,-dz);let diff=want-g.rotation.y;diff=Math.atan2(Math.sin(diff),Math.cos(diff));g.rotation.y+=diff*Math.min(1,dt*8);
+   const s=Math.sin(t*9+w.phase);w.bot.legs[0].rotation.x=s*.5;w.bot.legs[1].rotation.x=-s*.5;w.bot.arms[0].rotation.x=-s*.3;w.bot.arms[1].rotation.x=s*.3;
+   g.position.y=Math.abs(s)*.04;w.bot.head.rotation.y*=.9});
+ }
+ if(flyTo){cam.position.lerp(flyTo.c,.06);ctl.target.lerp(flyTo.t,.06);if(cam.position.distanceTo(flyTo.c)<.05)flyTo=null}
+ ctl.update();renderer.render(scene,cam);
+ const W=stage.clientWidth,H=stage.clientHeight;
+ const place=(el,p)=>{v.copy(p).project(cam);const vis=v.z<1&&v.x>-1.1&&v.x<1.1&&v.y>-1.1&&v.y<1.1;el.style.display=vis?'flex':'none';el.style.left=((v.x+1)/2*W)+'px';el.style.top=((1-v.y)/2*H)+'px'};
+ ZONES.forEach(z=>{tmp.set(z.c[0],3.4,z.c[1]);place(z.tag,tmp)});
+ AGENTS.forEach(a=>{const o=agentObjs[a.id];o.head.getWorldPosition(tmp);tmp.y+=1.0;
+  if(cam.position.distanceTo(tmp)>30&&!a.tag.classList.contains('on')){a.tag.style.display='none'}else place(a.tag,tmp)});
+ requestAnimationFrame(loop);
+}
+loop();
+}
+}
+</script>
+</body>
+</html>
